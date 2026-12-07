@@ -1,29 +1,44 @@
 // =======================================================
-// GSAP + LENIS: PÁGINA DE SERVIÇOS (AUDITORIA INDEPENDENTE)
+// GSAP + LENIS: PÁGINAS DE SERVIÇOS (INSTÂNCIA ÚNICA + GUARDS)
 // =======================================================
 
 document.addEventListener("DOMContentLoaded", () => {
-    
-    // 1. REGISTRA O SCROLLTRIGGER DO GSAP
-    gsap.registerPlugin(ScrollTrigger);
+    const hasGsap = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
+    const hasLenis = typeof Lenis !== 'undefined';
 
-    // 2. INICIALIZA A LENIS (SCROLL SUAVE AMANTEIGADO)
-    const lenis = new Lenis({
-        duration: 1.2,
-        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // Curva de aceleração suave da Apple
-        direction: 'vertical',
-        gestureDirection: 'vertical',
-        smooth: true,
-        mouseMultiplier: 1,
-        smoothTouch: false,
-    });
+    if (hasGsap) {
+        gsap.registerPlugin(ScrollTrigger);
+    }
 
-    // Sincroniza a Lenis com o GSAP para as animações não tremerem
-    lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add((time) => {
-        lenis.raf(time * 1000);
-    });
-    gsap.ticker.lagSmoothing(0, 0);
+    // Inicializa UMA única instância do Lenis para evitar conflito de scroll entre navegadores
+    if (hasLenis && !window.__premiumMaxxLenis) {
+        const lenis = new Lenis({
+            duration: 1.2,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // Curva de aceleração suave da Apple
+            direction: 'vertical',
+            gestureDirection: 'vertical',
+            smooth: true,
+            mouseMultiplier: 1,
+            smoothTouch: false,
+        });
+        window.__premiumMaxxLenis = lenis;
+
+        if (hasGsap) {
+            lenis.on('scroll', ScrollTrigger.update);
+            gsap.ticker.add((time) => {
+                lenis.raf(time * 1000);
+            });
+            gsap.ticker.lagSmoothing(0, 0);
+        } else {
+            function raf(time) {
+                lenis.raf(time);
+                requestAnimationFrame(raf);
+            }
+            requestAnimationFrame(raf);
+        }
+    }
+
+    if (!hasGsap) return;
 
 
     // =======================================================
@@ -304,23 +319,3 @@ document.addEventListener("DOMContentLoaded", () => {
         blogGrid.classList.add('reveal-opacity-only');
         revealObserver.observe(blogGrid);
     }
-
-    // =======================================================
-    // MOTOR DE SCROLL SUAVE AMANTEIGADO (LENIS)
-    // =======================================================
-    const lenis = new Lenis({
-        duration: 1.2,
-        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // A famosa curva de aceleração da Apple
-        direction: 'vertical',
-        gestureDirection: 'vertical',
-        smooth: true,
-        mouseMultiplier: 1,
-        smoothTouch: false, // Deixa o touch nativo do celular em paz (melhor para UX)
-    });
-
-    // O loop infinito que mantém o scroll rodando a 60fps
-    function raf(time) {
-        lenis.raf(time);
-        requestAnimationFrame(raf);
-    }
-    requestAnimationFrame(raf);

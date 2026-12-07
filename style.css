@@ -4,6 +4,7 @@
   src: url('./fonts/DMSans-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -11,6 +12,7 @@
   src: url('./fonts/DMSans-Medium.ttf') format('truetype');
   font-weight: 500;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -18,6 +20,7 @@
   src: url('./fonts/DMSans-SemiBold.ttf') format('truetype');
   font-weight: 600;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -25,6 +28,7 @@
   src: url('./fonts/DMSans-Bold.ttf') format('truetype');
   font-weight: 700;
   font-style: normal;
+  font-display: swap;
 }
 
 /* --- VARIÁVEIS DE COR E FONTE --- */
@@ -570,6 +574,7 @@ a {
   
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -733,6 +738,7 @@ a {
 .heroSection {
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   background-color: #0a0a0a;
   position: relative;
 
@@ -946,6 +952,7 @@ a {
   /* A MÁGICA DO CORTE DE 2 LINHAS */
   display: -webkit-box;
   -webkit-line-clamp: 2; /* Limita a exatamente 2 linhas */
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis; /* Coloca os ... no final */
@@ -965,6 +972,7 @@ a {
   /* A MÁGICA DO CORTE DE 3 LINHAS */
   display: -webkit-box;
   -webkit-line-clamp: 3; /* Trava em exatas 3 linhas */
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1041,6 +1049,7 @@ a {
   display: flex;
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   position: sticky;
   top: 0;
   /* Cola no teto enquanto houver pista */
@@ -1053,6 +1062,7 @@ a {
 .premiumServiceSection {
   min-width: 100%;
   height: 100vh;
+  height: 100dvh;
   flex-shrink: 0;
   position: relative;
   background-color: #111111;
@@ -1565,10 +1575,11 @@ a.dynBtn.hidden {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
-  background: rgba(0, 0, 0, 0.4);
-  /* Preto transparente leve */
+  height: 100dvh;
+  background: rgba(0, 0, 0, 0.55);
+  /* Preto transparente leve com contraste seguro mesmo sem backdrop-filter */
   backdrop-filter: blur(12px);
   /* A MÁGICA: Borra o site lá atrás! */
   -webkit-backdrop-filter: blur(12px);
@@ -1986,6 +1997,7 @@ a.dynBtn.hidden {
   cursor: pointer;
   text-align: center;
   transition: all 0.25s ease;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -1994,6 +2006,7 @@ a.dynBtn.hidden {
   /* Esconde o check quadrado feio do navegador */
 }
 
+.yearCheckboxLabel.is-checked,
 .yearCheckboxLabel:has(input:checked) {
   background: rgba(3, 250, 213, 0.1);
   border-color: #03FAD5;
@@ -2021,6 +2034,8 @@ a.dynBtn.hidden {
   line-height: 1.5;
   resize: none;
   outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: #03FAD5 rgba(255, 255, 255, 0.04);
   transition: all 0.3s ease;
 }
 
@@ -2123,6 +2138,8 @@ a.dynBtn.hidden {
   transform: translateY(-10px);
   transition: all 0.3s ease;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+  scrollbar-width: thin;
+  scrollbar-color: #03FAD5 rgba(255, 255, 255, 0.04);
 }
 
 /* A MÁGICA: O que acontece quando o JS injeta a classe is-open */
@@ -2167,8 +2184,10 @@ a.dynBtn.hidden {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
+  touch-action: none;
   /* 1. O NOVO FUNDO GRADIENTE DA FIGMA (#222222 para #151515) */
   background: linear-gradient(90deg, #151515 0%, #222 100%);
   z-index: 999999;
@@ -2849,8 +2868,9 @@ a.dynBtn.hidden {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100vw;
+    width: 100%;
     height: 100vh;
+    height: 100dvh;
     background-color: #0a0a0a;
     /* Fundo idêntico ao da Premium Maxx */
     z-index: 2000;
@@ -3224,8 +3244,8 @@ a.dynBtn.hidden {
 
   /* 1. A TRAVA MESTRA: Impede que os cartões gigantes alarguém a tela e quebrem o scroll! */
   .premiumServiceSection {
-    width: 100vw;
-    max-width: 100vw;
+    width: 100%;
+    max-width: 100%;
     overflow: hidden;
   }
 
@@ -3374,8 +3394,9 @@ a.dynBtn.hidden {
   ======================================================== */
 
   .premiumPreloader {
+    height: 100vh;
     height: 100dvh;
-    /* Usa a altura dinâmica real do telemóvel */
+    /* Usa a altura dinâmica real do telemóvel com fallback 100vh */
     min-height: -webkit-fill-available;
     /* Blindagem extra exclusiva para a Apple */
     bottom: 0;

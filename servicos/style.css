@@ -12,14 +12,14 @@
   padding: 0px 20px 60px 20px; 
   margin-top: 15px; 
   display: flex;
-  justify-content: left;
-  align-items: left; 
+  justify-content: flex-start;
+  align-items: flex-start; 
 }
 
 .sHeroBg {
   position: relative;
   width: 100%;
-  max-width: 1900 px; /* A largura exata do seu Figma! */
+  max-width: 1900px; /* A largura exata do seu Figma! */
   height: 889px; /* A altura exata do seu Figma! */
   border-radius: 32px; 
   overflow: hidden;
@@ -81,7 +81,8 @@
 }
 
 .hScrollSticky {
-  height: 100vh; 
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   position: sticky;
@@ -91,12 +92,14 @@
 
 .hScrollTrack {
   display: flex;
-  height: 100vh; 
+  height: 100vh;
+  height: 100dvh;
 }
 
 .hScrollPanel {
   width: 100vw; 
   height: 100vh;
+  height: 100dvh;
   flex-shrink: 0; 
   display: flex;
   align-items: center; 
@@ -128,12 +131,15 @@
   color: #CECECE; /* A cor cinza sólida de todas as letras no início */
 }
 
-/* O GRADIENTE MESTRE (Fica na tag pai, e não nas letrinhas!) */
+/* O GRADIENTE MESTRE aplicado no wordWrapper garante compatibilidade total com Safari/WebKit */
 .highlightGradient {
+  color: #077867;
+}
+
+.highlightGradient .wordWrapper {
   background: linear-gradient(90deg, #0EF0CE 0%, #077867 100%);
   -webkit-background-clip: text;
   background-clip: text;
-  /* Não usamos color: transparent aqui para o cinza das filhas poder aparecer primeiro */
 }
 
 /* --- 4. PINNED SHOWCASE --- */
@@ -538,7 +544,8 @@
     /* --- PINNED SHOWCASE (Carrossel Vertical) - ALINHAMENTO ABSOLUTO --- */
     .pinnedShowcaseSection {
         padding: 0; /* Removemos o padding que esticava a seção */
-        height: 100dvh; /* A MÁGICA: A seção agora tem a altura exata da ecrã! */
+        height: 100vh;
+        height: 100dvh; /* A MÁGICA: A seção agora tem a altura exata da ecrã com fallback 100vh! */
         display: flex;
         align-items: center; /* O Flexbox centraliza a grelha inteira no meio da ecrã */
     }
