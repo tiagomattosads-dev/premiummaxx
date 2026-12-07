@@ -39,17 +39,27 @@ function setPreloaderShown() {
 }
 
 // ==========================================
-// PONTE DE IDIOMA SITE <-> BLOG WORDPRESS (GTRANSLATE)
+// PONTE DE IDIOMA SITE <-> BLOG WORDPRESS (POLYLANG NATIVO)
 // ==========================================
+const wpBlogPostsCache = {};
+const wpSearchSuggestionsCache = {};
+
+function getBlogHomeUrl(lang) {
+  const targetLang = ['pt', 'en', 'es'].includes(lang) ? lang : 'pt';
+  if (targetLang === 'en') return 'https://premiummaxx.blog.br/en/';
+  if (targetLang === 'es') return 'https://premiummaxx.blog.br/es/';
+  return 'https://premiummaxx.blog.br/';
+}
+
 function buildBlogUrlWithLang(rawUrl, lang) {
   if (!rawUrl) return rawUrl;
   const targetLang = ['pt', 'en', 'es'].includes(lang) ? lang : 'pt';
   try {
     const url = new URL(rawUrl, window.location.origin);
     if (url.hostname !== 'premiummaxx.blog.br') return rawUrl;
-    url.searchParams.set('lang', targetLang);
-    if (['#pt', '#en', '#es'].includes(url.hash)) {
-      url.hash = '';
+    const cleanPath = url.pathname.replace(/\/+$/, '');
+    if (cleanPath === '' || cleanPath === '/en' || cleanPath === '/es') {
+      return getBlogHomeUrl(targetLang);
     }
     return url.toString();
   } catch (e) {
@@ -59,11 +69,14 @@ function buildBlogUrlWithLang(rawUrl, lang) {
 
 function syncBlogLinksLanguage(lang) {
   const targetLang = ['pt', 'en', 'es'].includes(lang) ? lang : 'pt';
-  document.querySelectorAll('a[href*="premiummaxx.blog.br"], a[data-base-href*="premiummaxx.blog.br"]').forEach(link => {
-    const baseHref = link.getAttribute('data-base-href') || link.getAttribute('href');
-    if (baseHref) {
-      link.setAttribute('href', buildBlogUrlWithLang(baseHref, targetLang));
-    }
+  document.querySelectorAll('a[href*="premiummaxx.blog.br"]').forEach(link => {
+    try {
+      const url = new URL(link.getAttribute('href'), window.location.origin);
+      const cleanPath = url.pathname.replace(/\/+$/, '');
+      if (url.hostname === 'premiummaxx.blog.br' && (cleanPath === '' || cleanPath === '/en' || cleanPath === '/es')) {
+        link.setAttribute('href', getBlogHomeUrl(targetLang));
+      }
+    } catch (e) {}
   });
 }
 
@@ -91,7 +104,7 @@ function getInitialLanguage() {
 // ==========================================
 // MOTOR DE INTERNACIONALIZAÇÃO (i18n) TURBINADO MAX
 // ==========================================
-function changeLanguage(lang) {
+function changeLanguage(lang, options = {}) {
   const normalizedLang = ['pt', 'en', 'es'].includes(lang) ? lang : 'pt';
   saveLanguage(normalizedLang);
 
@@ -114,48 +127,58 @@ function changeLanguage(lang) {
     }
   });
 
-  // Atualiza todos os links que apontam para o blog WordPress com ?lang=pt|en|es
+  // Atualiza links da home do blog WordPress para /, /en/ ou /es/
   syncBlogLinksLanguage(normalizedLang);
 
-  if (typeof i18n === 'undefined' || !i18n[normalizedLang]) return;
+  if (typeof i18n !== 'undefined' && i18n[normalizedLang]) {
+    // 1. Traduz Textos Normais no HTML
+    document.querySelectorAll('[data-i18n]').forEach(element => {
+      const key = element.getAttribute('data-i18n');
+      if (i18n[normalizedLang][key]) element.innerHTML = i18n[normalizedLang][key]; 
+    });
 
-  // 1. Traduz Textos Normais no HTML
-  document.querySelectorAll('[data-i18n]').forEach(element => {
-    const key = element.getAttribute('data-i18n');
-    if (i18n[normalizedLang][key]) element.innerHTML = i18n[normalizedLang][key]; 
-  });
+    // 2. Traduz Placeholders de Input
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+      const key = element.getAttribute('data-i18n-placeholder');
+      if (i18n[normalizedLang][key]) element.setAttribute('placeholder', i18n[normalizedLang][key]);
+    });
 
-  // 2. Traduz Placeholders de Input
-  document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
-    const key = element.getAttribute('data-i18n-placeholder');
-    if (i18n[normalizedLang][key]) element.setAttribute('placeholder', i18n[normalizedLang][key]);
-  });
+    // 3. O TRUQUE NINJA: Envia a tradução para o CSS
+    if (i18n[normalizedLang].dev_css_msg) {
+      document.querySelectorAll('.homeBlogSection, .searchSuggestions').forEach(el => {
+        el.setAttribute('data-dev-msg', i18n[normalizedLang].dev_css_msg);
+      });
+    }
 
-  // 3. O TRUQUE NINJA: Envia a tradução para o CSS
-  if (i18n[normalizedLang].dev_css_msg) {
-    document.querySelectorAll('.homeBlogSection, .searchSuggestions').forEach(el => {
-      el.setAttribute('data-dev-msg', i18n[normalizedLang].dev_css_msg);
+    // 4. A NOVA MÁGICA: Traduz os Títulos e Descrições Ocultos dos Cartões!
+    document.querySelectorAll('[data-i18n-title]').forEach(element => {
+      const key = element.getAttribute('data-i18n-title');
+      if (i18n[normalizedLang][key]) element.setAttribute('data-title', i18n[normalizedLang][key]);
+    });
+    document.querySelectorAll('[data-i18n-desc]').forEach(element => {
+      const key = element.getAttribute('data-i18n-desc');
+      if (i18n[normalizedLang][key]) element.setAttribute('data-desc', i18n[normalizedLang][key]);
+    });
+
+    // 5. Atualiza o texto na tela para o cartão que JÁ ESTÁ visível no momento do clique
+    document.querySelectorAll('.premiumServiceSection').forEach(sec => {
+      const activeThumb = sec.querySelector('.pThumb.active') || sec.querySelector('.catRootData');
+      if (activeThumb) {
+        sec.querySelector('.dynTitle').textContent = activeThumb.getAttribute('data-title');
+        sec.querySelector('.dynDesc').textContent = activeThumb.getAttribute('data-desc');
+      }
     });
   }
 
-  // 4. A NOVA MÁGICA: Traduz os Títulos e Descrições Ocultos dos Cartões!
-  document.querySelectorAll('[data-i18n-title]').forEach(element => {
-    const key = element.getAttribute('data-i18n-title');
-    if (i18n[normalizedLang][key]) element.setAttribute('data-title', i18n[normalizedLang][key]);
-  });
-  document.querySelectorAll('[data-i18n-desc]').forEach(element => {
-    const key = element.getAttribute('data-i18n-desc');
-    if (i18n[normalizedLang][key]) element.setAttribute('data-desc', i18n[normalizedLang][key]);
-  });
-
-  // 5. Atualiza o texto na tela para o cartão que JÁ ESTÁ visível no momento do clique
-  document.querySelectorAll('.premiumServiceSection').forEach(sec => {
-    const activeThumb = sec.querySelector('.pThumb.active') || sec.querySelector('.catRootData');
-    if (activeThumb) {
-      sec.querySelector('.dynTitle').textContent = activeThumb.getAttribute('data-title');
-      sec.querySelector('.dynDesc').textContent = activeThumb.getAttribute('data-desc');
+  // Recarrega os artigos do WordPress (carrossel + sugestões da busca) no idioma ativo
+  if (!options.skipWpRefresh) {
+    if (typeof window.refreshBlogSectionLanguage === 'function') {
+      window.refreshBlogSectionLanguage(normalizedLang);
     }
-  });
+    if (typeof window.refreshSearchBlogLanguage === 'function') {
+      window.refreshSearchBlogLanguage(normalizedLang);
+    }
+  }
 }
 
 // ==========================================
@@ -853,37 +876,55 @@ function initHeaderLogic() {
       </div>
     `;
 
-    fetch("https://premiummaxx.blog.br/wp-json/wp/v2/posts?_embed&per_page=3")
-      .then(res => res.json())
-      .then(posts => {
-          let blogCards = "";
-          posts.forEach(post => {
-              let imageUrl = "/img/placeholder-1.jpg"; 
-              if (post._embedded && post._embedded['wp:featuredmedia'] && post._embedded['wp:featuredmedia'][0].source_url) {
-                  imageUrl = post._embedded['wp:featuredmedia'][0].source_url;
-              }
-              let title = post.title.rendered.replace(/<[^>]+>/g, '');
-              
-              const currentLang = getSavedLanguage();
-              const blogHref = buildBlogUrlWithLang(post.link, currentLang);
-              blogCards += `
-                <a href="${blogHref}" data-base-href="${post.link}" target="_blank" rel="noopener noreferrer" class="searchCard" style="width: 260px; max-width: 260px; flex: 0 0 260px; background-image: url('${imageUrl}'); background-size: cover; background-position: center;">
-                  <div class="cardContent"><span>${title}</span></div>
-                </a>
-              `;
-          });
-          
-          defaultZeroStateHTML = staticServices + blogCards;
+    function loadSearchBlogSuggestions(lang) {
+      const targetLang = ['pt', 'en', 'es'].includes(lang) ? lang : 'pt';
+      const applySuggestions = (posts) => {
+        let blogCards = "";
+        posts.forEach(post => {
+          let imageUrl = "/img/placeholder-1.jpg";
+          if (post._embedded && post._embedded['wp:featuredmedia'] && post._embedded['wp:featuredmedia'][0].source_url) {
+            imageUrl = post._embedded['wp:featuredmedia'][0].source_url;
+          }
+          let title = post.title.rendered.replace(/<[^>]+>/g, '');
+          blogCards += `
+            <a href="${post.link}" target="_blank" rel="noopener noreferrer" class="searchCard" style="width: 260px; max-width: 260px; flex: 0 0 260px; background-image: url('${imageUrl}'); background-size: cover; background-position: center;">
+              <div class="cardContent"><span>${title}</span></div>
+            </a>
+          `;
+        });
+        defaultZeroStateHTML = staticServices + blogCards;
+        if (!panelInput.value.trim()) {
           carouselContainer.innerHTML = defaultZeroStateHTML;
-          changeLanguage(getSavedLanguage()); 
+          changeLanguage(targetLang, { skipWpRefresh: true });
           setupCarouselPhysics();
-      })
-      .catch(err => {
+        }
+      };
+
+      if (wpSearchSuggestionsCache[targetLang]) {
+        applySuggestions(wpSearchSuggestionsCache[targetLang]);
+        return;
+      }
+
+      fetch(`https://premiummaxx.blog.br/wp-json/wp/v2/posts?lang=${encodeURIComponent(targetLang)}&_embed&per_page=3`)
+        .then(res => res.json())
+        .then(posts => {
+          wpSearchSuggestionsCache[targetLang] = Array.isArray(posts) ? posts : [];
+          if (getSavedLanguage() === targetLang) {
+            applySuggestions(wpSearchSuggestionsCache[targetLang]);
+          }
+        })
+        .catch(() => {
           defaultZeroStateHTML = staticServices;
-          carouselContainer.innerHTML = defaultZeroStateHTML;
-          changeLanguage(getSavedLanguage());
-          setupCarouselPhysics();
-      });
+          if (!panelInput.value.trim()) {
+            carouselContainer.innerHTML = defaultZeroStateHTML;
+            changeLanguage(targetLang, { skipWpRefresh: true });
+            setupCarouselPhysics();
+          }
+        });
+    }
+
+    window.refreshSearchBlogLanguage = loadSearchBlogSuggestions;
+    loadSearchBlogSuggestions(getSavedLanguage());
 
     // =======================================================
     // O NOVO MOTOR HÍBRIDO (LOCAL + WORDPRESS)
@@ -897,7 +938,7 @@ function initHeaderLogic() {
       if (query.length === 0) {
         if(searchTitle) searchTitle.textContent = "Você pode estar procurando sobre...";
         carouselContainer.innerHTML = defaultZeroStateHTML;
-        changeLanguage(getSavedLanguage());
+        changeLanguage(getSavedLanguage(), { skipWpRefresh: true });
         setupCarouselPhysics();
         return;
       }
@@ -911,12 +952,16 @@ function initHeaderLogic() {
       clearInterval(autoSlideInterval);
 
       searchTimeout = setTimeout(() => {
-        
-        // 1. Pesquisa na Base Local (Ficheiros HTML)
-        const matchedServices = localServicesDB.filter(srv => srv.title.toLowerCase().includes(queryLower));
+        const activeLang = getSavedLanguage();
 
-        // 2. Pesquisa Externa (Blog WordPress)
-        fetch(`https://premiummaxx.blog.br/wp-json/wp/v2/posts?search=${encodeURIComponent(query)}&_embed&per_page=6`)
+        // 1. Pesquisa na Base Local (Ficheiros HTML)
+        const matchedServices = localServicesDB.filter(srv => {
+          const translated = (typeof i18n !== 'undefined' && i18n[activeLang] && i18n[activeLang][srv.id]) || srv.title;
+          return srv.title.toLowerCase().includes(queryLower) || translated.toLowerCase().includes(queryLower);
+        });
+
+        // 2. Pesquisa Externa (Blog WordPress no idioma ativo via Polylang)
+        fetch(`https://premiummaxx.blog.br/wp-json/wp/v2/posts?search=${encodeURIComponent(query)}&lang=${encodeURIComponent(activeLang)}&_embed&per_page=6`)
         .then(res => res.json())
         .then(posts => {
           
@@ -948,7 +993,7 @@ function initHeaderLogic() {
             cardIndex++;
           });
 
-          // B) Injeta depois os Artigos do Blog
+          // B) Injeta depois os Artigos do Blog (já no idioma ativo)
           posts.forEach(post => {
             let imageUrl = "/img/placeholder-1.jpg"; 
             if (post._embedded && post._embedded['wp:featuredmedia'] && post._embedded['wp:featuredmedia'][0].source_url) {
@@ -957,9 +1002,8 @@ function initHeaderLogic() {
             let title = post.title.rendered.replace(/<[^>]+>/g, '');
             const isActive = cardIndex === 0 ? "active" : ""; // Caso só encontre blog e nenhum serviço
             
-            const blogHref = buildBlogUrlWithLang(post.link, getSavedLanguage());
             combinedHTML += `
-              <a href="${blogHref}" data-base-href="${post.link}" target="_blank" rel="noopener noreferrer" class="searchCard ${isActive}" style="width: 260px; max-width: 260px; flex: 0 0 260px; background-image: url('${imageUrl}'); background-size: cover; background-position: center;">
+              <a href="${post.link}" target="_blank" rel="noopener noreferrer" class="searchCard ${isActive}" style="width: 260px; max-width: 260px; flex: 0 0 260px; background-image: url('${imageUrl}'); background-size: cover; background-position: center;">
                 <div class="cardContent"><span>${title}</span></div>
               </a>
             `;
@@ -970,7 +1014,7 @@ function initHeaderLogic() {
           carouselContainer.innerHTML = combinedHTML; 
           
           // Aplica a tradução nativa caso os serviços encontrados precisem mudar para EN/ES
-          changeLanguage(getSavedLanguage());
+          changeLanguage(activeLang, { skipWpRefresh: true });
           
           // Ativa a física magnética do carrossel
           setupCarouselPhysics();
@@ -2184,20 +2228,23 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // =======================================================
-// MOTOR DE INTEGRAÇÃO WORDPRESS (HEADLESS CMS)
+// MOTOR DE INTEGRAÇÃO WORDPRESS (HEADLESS CMS + POLYLANG)
 // =======================================================
 document.addEventListener("DOMContentLoaded", () => {
-    
-    // 1. Verifica se a página atual tem o placeholder (para não rodar script à toa)
     const blogPlaceholder = document.getElementById('blog-placeholder');
     if (!blogPlaceholder) return;
 
-    // 2. URL Base do seu WordPress (já com a requisição da API Rest nativa)
-    // O parâmetro _embed garante que a imagem de capa (featured image) venha junto.
-    // O parâmetro per_page=5 limita para os 5 últimos artigos.
-    const WP_API_URL = "https://premiummaxx.blog.br/wp-json/wp/v2/posts?_embed&per_page=5";
+    const skeletonCardsHTML = Array(5).fill(`
+        <div class="blogCard" style="pointer-events: none; opacity: 0.6; animation: pulse 1.5s infinite;">
+            <div class="blogImageWrapper" style="background: #1a1a1a;"></div>
+            <div class="blogContent">
+                <span class="blogCategory" style="background: #333; color: transparent; border-radius: 4px; width: 80px; display: inline-block;">Categoria</span>
+                <h3 style="background: #333; color: transparent; border-radius: 4px; height: 24px; margin-bottom: 10px;">Carregando titulo...</h3>
+                <p style="background: #222; color: transparent; border-radius: 4px; height: 60px;">Carregando resumo do artigo...</p>
+            </div>
+        </div>
+    `).join('');
 
-    // 3. Monta o esqueleto base da seção (Skeleton Loading)
     blogPlaceholder.innerHTML = `
         <section class="homeBlogSection">
             <div class="container blogContainer">
@@ -2207,17 +2254,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
                 <div class="blogGrid">
                     <div class="blogTrack" id="wp-blog-track">
-                        <!-- Skeletons (efeito de carregamento premium) -->
-                        ${Array(5).fill(`
-                            <div class="blogCard" style="pointer-events: none; opacity: 0.6; animation: pulse 1.5s infinite;">
-                                <div class="blogImageWrapper" style="background: #1a1a1a;"></div>
-                                <div class="blogContent">
-                                    <span class="blogCategory" style="background: #333; color: transparent; border-radius: 4px; width: 80px; display: inline-block;">Categoria</span>
-                                    <h3 style="background: #333; color: transparent; border-radius: 4px; height: 24px; margin-bottom: 10px;">Carregando titulo...</h3>
-                                    <p style="background: #222; color: transparent; border-radius: 4px; height: 60px;">Carregando resumo do artigo...</p>
-                                </div>
-                            </div>
-                        `).join('')}
+                        ${skeletonCardsHTML}
                     </div>
                 </div>
             </div>
@@ -2231,78 +2268,84 @@ document.addEventListener("DOMContentLoaded", () => {
         </style>
     `;
 
-    // 4. Executa as traduções da estrutura base do título imediatamente
-    changeLanguage(getSavedLanguage());
+    function renderBlogPosts(posts, lang) {
+        const track = document.getElementById('wp-blog-track');
+        if (!track) return;
+        track.innerHTML = "";
 
-    // 5. Função de busca (Fetch) ao WordPress (chamada única, sem duplicação)
-    fetch(WP_API_URL)
-        .then(response => {
-            if (!response.ok) throw new Error("Erro ao acessar a API do WordPress");
-            return response.json();
-        })
-        .then(posts => {
-            const track = document.getElementById('wp-blog-track');
-            track.innerHTML = ""; // Limpa os skeletons
-            
-            // Se o WordPress não retornou nada
-            if (posts.length === 0) {
-                track.innerHTML = `<p style="color: #fff; text-align: center; width: 100%;">Nenhum artigo publicado ainda.</p>`;
-                return;
+        if (!posts || posts.length === 0) {
+            track.innerHTML = `<p style="color: #555; text-align: center; width: 100%;">Nenhum artigo publicado ainda.</p>`;
+            return;
+        }
+
+        posts.forEach(post => {
+            let imageUrl = "/img/placeholder-1.jpg";
+            if (post._embedded && post._embedded['wp:featuredmedia'] && post._embedded['wp:featuredmedia'][0].source_url) {
+                imageUrl = post._embedded['wp:featuredmedia'][0].source_url;
             }
 
-            // 6. Montagem Dinâmica dos Cartões
-            posts.forEach(post => {
-                // Tenta extrair a imagem de capa. Se não tiver, usa o placeholder absoluto da raiz
-                let imageUrl = "/img/placeholder-1.jpg"; 
-                if (post._embedded && post._embedded['wp:featuredmedia'] && post._embedded['wp:featuredmedia'][0].source_url) {
-                    imageUrl = post._embedded['wp:featuredmedia'][0].source_url;
-                }
+            let categoryName = "Insights";
+            if (post._embedded && post._embedded['wp:term'] && post._embedded['wp:term'][0] && post._embedded['wp:term'][0][0]) {
+                categoryName = post._embedded['wp:term'][0][0].name;
+            }
 
-                // Tenta extrair a categoria primária
-                let categoryName = "Insights";
-                if (post._embedded && post._embedded['wp:term'] && post._embedded['wp:term'][0] && post._embedded['wp:term'][0][0]) {
-                    categoryName = post._embedded['wp:term'][0][0].name;
-                }
+            let excerpt = post.excerpt.rendered.replace(/<[^>]+>/g, '').trim();
+            if (excerpt.length > 130) excerpt = excerpt.substring(0, 130) + "...";
 
-                // Limpa o resumo (excerpt) que o WP manda com tags <p> e limita o tamanho
-                let excerpt = post.excerpt.rendered.replace(/<[^>]+>/g, '').trim();
-                if (excerpt.length > 130) excerpt = excerpt.substring(0, 130) + "...";
-
-                // --- PONTE DE IDIOMAS (?lang=pt|en|es) ---
-                const userLang = getSavedLanguage();
-                const finalLink = buildBlogUrlWithLang(post.link, userLang);
-
-                // Monta o Card HTML usando o finalLink dinâmico
-                const cardHTML = `
-                    <a href="${finalLink}" data-base-href="${post.link}" class="blogCard" target="_blank" rel="noopener noreferrer">
-                        <div class="blogImageWrapper">
-                            <img src="${imageUrl}" alt="${post.title.rendered}" class="blogImg">
-                        </div>
-                        <div class="blogContent">
-                            <span class="blogCategory">${categoryName}</span>
-                            <h3>${post.title.rendered}</h3>
-                            <p>${excerpt}</p>
-                            <span class="blogReadMore"><span data-i18n="blog_read_more">Ler artigo</span> &rarr;</span>
-                        </div>
-                    </a>
-                `;
-                
-                // Joga o cartão dentro da pista (track)
-                track.insertAdjacentHTML('beforeend', cardHTML);
-            });
-
-            // 7. Re-aplica as traduções do botão "Ler artigo"
-            changeLanguage(getSavedLanguage());
-            
-            // 8. Reinicializa o motor de Carrossel Infinito para os novos cards
-            initInfiniteCarousel();
-
-        })
-        .catch(error => {
-            console.error("Falha ao carregar o blog do WordPress:", error);
-            const track = document.getElementById('wp-blog-track');
-            track.innerHTML = `<p style="color: #fff; text-align: center; width: 100%;">Não foi possível carregar as matérias no momento. Tente novamente mais tarde.</p>`;
+            const cardHTML = `
+                <a href="${post.link}" class="blogCard" target="_blank" rel="noopener noreferrer">
+                    <div class="blogImageWrapper">
+                        <img src="${imageUrl}" alt="${post.title.rendered}" class="blogImg">
+                    </div>
+                    <div class="blogContent">
+                        <span class="blogCategory">${categoryName}</span>
+                        <h3>${post.title.rendered}</h3>
+                        <p>${excerpt}</p>
+                        <span class="blogReadMore"><span data-i18n="blog_read_more">Ler artigo</span> &rarr;</span>
+                    </div>
+                </a>
+            `;
+            track.insertAdjacentHTML('beforeend', cardHTML);
         });
+
+        changeLanguage(lang, { skipWpRefresh: true });
+        initInfiniteCarousel();
+    }
+
+    function loadBlogPostsByLang(lang) {
+        const targetLang = ['pt', 'en', 'es'].includes(lang) ? lang : 'pt';
+        const track = document.getElementById('wp-blog-track');
+        if (!track) return;
+
+        if (wpBlogPostsCache[targetLang]) {
+            renderBlogPosts(wpBlogPostsCache[targetLang], targetLang);
+            return;
+        }
+
+        track.innerHTML = skeletonCardsHTML;
+
+        const apiUrl = `https://premiummaxx.blog.br/wp-json/wp/v2/posts?lang=${encodeURIComponent(targetLang)}&_embed&per_page=5`;
+        fetch(apiUrl)
+            .then(response => {
+                if (!response.ok) throw new Error("Erro ao acessar a API do WordPress");
+                return response.json();
+            })
+            .then(posts => {
+                wpBlogPostsCache[targetLang] = Array.isArray(posts) ? posts : [];
+                if (getSavedLanguage() === targetLang) {
+                    renderBlogPosts(wpBlogPostsCache[targetLang], targetLang);
+                }
+            })
+            .catch(error => {
+                console.error("Falha ao carregar o blog do WordPress:", error);
+                track.innerHTML = `<p style="color: #555; text-align: center; width: 100%;">Não foi possível carregar as matérias no momento. Tente novamente mais tarde.</p>`;
+            });
+    }
+
+    window.refreshBlogSectionLanguage = loadBlogPostsByLang;
+    const initialLang = getSavedLanguage();
+    changeLanguage(initialLang, { skipWpRefresh: true });
+    loadBlogPostsByLang(initialLang);
 });
 
 // =======================================================
@@ -2316,7 +2359,8 @@ function initInfiniteCarousel() {
     // Evita clones duplicados caso a função seja chamada mais de uma vez
     track.querySelectorAll('[aria-hidden="true"]').forEach(clone => clone.remove());
     const cards = Array.from(track.children);
-    
+    slider.scrollLeft = 0;
+
     // Só clona se houver pelo menos 3 artigos, senão não tem motivo para loop
     if(cards.length > 2) {
         cards.forEach(card => {
@@ -2326,19 +2370,22 @@ function initInfiniteCarousel() {
         });
     }
 
-    let isDown = false;
-    let isHovered = false;
-    let isDragging = false;
-    let startX;
-    let scrollLeft;
-    let animationId;
-    const speed = 1.2; 
+    // Estado compartilhado no próprio elemento para não duplicar event listeners ao trocar idioma
+    slider._carouselState = slider._carouselState || {
+      isDown: false,
+      isHovered: false,
+      isDragging: false,
+      startX: 0,
+      scrollLeft: 0
+    };
+    const state = slider._carouselState;
+    state.cardCount = cards.length;
+    const speed = 1.2;
 
-    // Cancela a animação anterior se houver (para evitar aceleração do carrossel no reload)
-    if(window.blogCarouselAnimationId) cancelAnimationFrame(window.blogCarouselAnimationId);
+    if (window.blogCarouselAnimationId) cancelAnimationFrame(window.blogCarouselAnimationId);
 
     function autoScroll() {
-      if (!isDown && !isHovered && cards.length > 2) {
+      if (!state.isDown && !state.isHovered && state.cardCount > 2) {
         slider.scrollLeft += speed;
         if (slider.scrollLeft >= track.scrollWidth / 2) {
           slider.scrollLeft = 0;
@@ -2346,69 +2393,70 @@ function initInfiniteCarousel() {
       }
       window.blogCarouselAnimationId = requestAnimationFrame(autoScroll);
     }
-    
-    if(cards.length > 2) {
-       autoScroll(); 
+
+    if (cards.length > 2) {
+      autoScroll();
     }
 
-    slider.addEventListener('mouseenter', () => isHovered = true);
-    slider.addEventListener('mouseleave', () => {
-      isHovered = false;
-      isDown = false; 
+    if (!slider.dataset.carouselBound) {
+      slider.dataset.carouselBound = 'true';
       slider.style.cursor = 'grab';
-      slider.classList.remove('is-dragging'); 
-    });
 
-    slider.style.cursor = 'grab';
+      slider.addEventListener('mouseenter', () => state.isHovered = true);
+      slider.addEventListener('mouseleave', () => {
+        state.isHovered = false;
+        state.isDown = false;
+        slider.style.cursor = 'grab';
+        slider.classList.remove('is-dragging');
+      });
 
-    slider.addEventListener('mousedown', (e) => {
-      isDown = true;
-      isDragging = false;
-      slider.style.cursor = 'grabbing';
-      /* A classe 'is-dragging' foi removida daqui! Não bloqueamos o clique de imediato. */
-      startX = e.pageX - slider.offsetLeft;
-      scrollLeft = slider.scrollLeft;
-    });
+      slider.addEventListener('mousedown', (e) => {
+        state.isDown = true;
+        state.isDragging = false;
+        slider.style.cursor = 'grabbing';
+        state.startX = e.pageX - slider.offsetLeft;
+        state.scrollLeft = slider.scrollLeft;
+      });
 
-    slider.addEventListener('mouseup', () => {
-      isDown = false;
-      slider.style.cursor = 'grab';
-      slider.classList.remove('is-dragging');
-    });
+      slider.addEventListener('mouseup', () => {
+        state.isDown = false;
+        slider.style.cursor = 'grab';
+        slider.classList.remove('is-dragging');
+      });
 
-    slider.addEventListener('mousemove', (e) => {
-      if (!isDown) return;
-      e.preventDefault();
-      const x = e.pageX - slider.offsetLeft;
-      const walk = (x - startX) * 1.5; 
-      
-      /* A MÁGICA: Só bloqueia o clique (adiciona is-dragging) se o mouse arrastar mais de 5 pixels */
-      if (Math.abs(walk) > 5) {
-          isDragging = true;
-          slider.classList.add('is-dragging'); 
-      }
-      let newScrollLeft = scrollLeft - walk;
+      slider.addEventListener('mousemove', (e) => {
+        if (!state.isDown) return;
+        e.preventDefault();
+        const x = e.pageX - slider.offsetLeft;
+        const walk = (x - state.startX) * 1.5;
 
-      if(cards.length > 2) {
+        if (Math.abs(walk) > 5) {
+          state.isDragging = true;
+          slider.classList.add('is-dragging');
+        }
+        let newScrollLeft = state.scrollLeft - walk;
+
+        if (state.cardCount > 2) {
           if (newScrollLeft <= 0) {
             newScrollLeft += track.scrollWidth / 2;
-            startX = e.pageX - slider.offsetLeft;
-            scrollLeft = newScrollLeft;
+            state.startX = e.pageX - slider.offsetLeft;
+            state.scrollLeft = newScrollLeft;
           } else if (newScrollLeft >= track.scrollWidth / 2) {
             newScrollLeft -= track.scrollWidth / 2;
-            startX = e.pageX - slider.offsetLeft;
-            scrollLeft = newScrollLeft;
+            state.startX = e.pageX - slider.offsetLeft;
+            state.scrollLeft = newScrollLeft;
           }
-      }
-      slider.scrollLeft = newScrollLeft;
-    });
+        }
+        slider.scrollLeft = newScrollLeft;
+      });
 
-    slider.addEventListener('click', (e) => {
-      if (isDragging) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    });
+      slider.addEventListener('click', (e) => {
+        if (state.isDragging) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      });
+    }
 
     slider.querySelectorAll('a, img').forEach(el => {
       el.addEventListener('dragstart', (e) => e.preventDefault());
