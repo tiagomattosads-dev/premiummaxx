@@ -278,8 +278,8 @@ const headerComponent = `
              </ul>
           </li>
           
-          <li><a href="#"><img src="/img/user.svg" alt=""><span data-i18n="top_cliente">Área do Cliente</span></a></li>
-          <li><a href="#"><img src="/img/pasta.svg" alt=""><span data-i18n="top_interno">Acesso Interno</span></a></li>
+          <li><a href="https://cliente.premiummaxx.com.br" target="_blank" rel="noopener noreferrer"><img src="/img/user.svg" alt=""><span data-i18n="top_cliente">Área do Cliente</span></a></li>
+          <li><a href="https://interno.premiummaxx.com.br" target="_blank" rel="noopener noreferrer"><img src="/img/pasta.svg" alt=""><span data-i18n="top_interno">Acesso Interno</span></a></li>
         </ul>
       </div>
     </div>
@@ -469,8 +469,8 @@ const headerComponent = `
                     </div>
                 </div>
 
-                <a href="#"><img src="/img/user.svg" alt=""><span data-i18n="top_cliente">Área do Cliente</span></a>
-                <a href="#"><img src="/img/pasta.svg" alt=""><span data-i18n="top_interno">Acesso Interno</span></a>
+                <a href="https://cliente.premiummaxx.com.br" target="_blank" rel="noopener noreferrer"><img src="/img/user.svg" alt=""><span data-i18n="top_cliente">Área do Cliente</span></a>
+                <a href="https://interno.premiummaxx.com.br" target="_blank" rel="noopener noreferrer"><img src="/img/pasta.svg" alt=""><span data-i18n="top_interno">Acesso Interno</span></a>
             </div>
         </div>
 
